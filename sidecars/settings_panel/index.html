@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto Handoff Settings</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ah-app">
+    <header class="ah-header">
+      <div class="ah-brand">
+        <svg class="ah-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Auto Handoff and Compact">
+          <rect x="14" y="14" width="100" height="100" rx="24" fill="#19191B" stroke="#3A3A40" stroke-width="3"></rect>
+          <path d="M 36 60 A 28 28 0 0 1 88 48" fill="none" stroke="#EDEDED" stroke-width="6" stroke-linecap="round"></path>
+          <path d="M 88 37 L 90 50 L 77 50" fill="none" stroke="#EDEDED" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M 92 68 A 28 28 0 0 1 40 80" fill="none" stroke="#EDEDED" stroke-width="6" stroke-linecap="round"></path>
+          <path d="M 40 91 L 38 78 L 51 78" fill="none" stroke="#EDEDED" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <rect x="57" y="57" width="14" height="14" rx="3" transform="rotate(45 64 64)" fill="#4CC38A"></rect>
+        </svg>
+        <div class="ah-brand-text">
+          <h1>Auto Handoff</h1>
+          <p>Same-session context meter and thresholds</p>
+        </div>
+      </div>
+
+      <div class="ah-header-actions">
+        <label class="ah-master" title="Enable Auto Handoff across all surfaces">
+          <span class="ah-master-label">Active</span>
+          <input id="masterEnabled" class="ah-switch" type="checkbox" aria-label="Master enable Auto Handoff">
+        </label>
+        <button id="refreshBtn" class="ah-btn ah-icon-btn" type="button" title="Refresh live status" aria-label="Refresh live status">
+          <svg class="ah-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 11a8 8 0 0 0-14.8-4.3L3 10"></path>
+            <path d="M3 4v6h6"></path>
+            <path d="M4 13a8 8 0 0 0 14.8 4.3L21 14"></path>
+            <path d="M21 20v-6h-6"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="ah-main">
+      <section class="ah-card ah-instrument" aria-labelledby="liveTitle">
+        <div class="ah-card-head">
+          <h2 id="liveTitle">Session context</h2>
+          <div class="ah-status-meta">
+            <span class="ah-phase-wrap">
+              <span id="phaseDot" class="ah-dot ah-phase-idle" aria-hidden="true"></span>
+              <span id="phaseBadge" class="ah-phase-text ah-phase-idle">Idle</span>
+            </span>
+            <span class="ah-sep" aria-hidden="true">/</span>
+            <span id="cycleBadge" class="ah-cycle-text">Cycle 0</span>
+          </div>
+        </div>
+
+        <div class="ah-readout">
+          <span id="contextPercent" class="ah-percent">0.0%</span>
+          <span id="contextUsage" class="ah-usage">0 / 0 tokens</span>
+        </div>
+
+        <div class="ah-gauge" role="img" aria-label="Context usage against warn, handoff, and hard stop thresholds">
+          <div class="ah-meter-track">
+            <div id="contextFill" class="ah-meter-fill"></div>
+            <span id="tickWarn" class="ah-tick ah-tick-warn" title="Warn threshold"></span>
+            <span id="tickHandoff" class="ah-tick ah-tick-handoff" title="Handoff threshold"></span>
+            <span id="tickHard" class="ah-tick ah-tick-hard" title="Hard stop threshold"></span>
+          </div>
+          <div class="ah-scale" aria-hidden="true">
+            <span>0%</span>
+            <span>25%</span>
+            <span>50%</span>
+            <span>75%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <dl class="ah-session-grid">
+          <div class="ah-meta-cell">
+            <dt>Model</dt>
+            <dd id="sessionModel">&mdash;</dd>
+          </div>
+          <div class="ah-meta-cell">
+            <dt>Limit source</dt>
+            <dd id="limitSource">&mdash;</dd>
+          </div>
+          <div class="ah-meta-cell">
+            <dt>Surface</dt>
+            <dd id="sessionSurface">&mdash;</dd>
+          </div>
+          <div class="ah-meta-cell">
+            <dt>Last worker</dt>
+            <dd id="workerResult">&mdash;</dd>
+          </div>
+          <div class="ah-meta-cell">
+            <dt>Burn rate</dt>
+            <dd id="burnRate">&mdash;</dd>
+          </div>
+          <div class="ah-meta-cell">
+            <dt>Est. turns left</dt>
+            <dd id="estTurnsLeft">&mdash;</dd>
+          </div>
+        </dl>
+
+        <div class="ah-handoff-row">
+          <div class="ah-handoff-meta">
+            <span class="ah-meta-label">Handoff file</span>
+            <span id="handoffExists" class="ah-file-state">Checking</span>
+          </div>
+          <code id="handoffPath" class="ah-path">&mdash;</code>
+        </div>
+
+        <button id="armBtn" class="ah-btn ah-btn-block" type="button">Arm manual handoff</button>
+        <p id="sessionNote" class="ah-inline-note" hidden></p>
+      </section>
+
+      <div id="warningsBox" class="ah-warnings" hidden>
+        <span class="ah-warnings-title">Configuration notices</span>
+        <ul id="warningsList"></ul>
+      </div>
+
+      <form id="settingsForm" class="ah-form" novalidate>
+        <section class="ah-card" aria-labelledby="thresholdsTitle">
+          <div class="ah-section-head">
+            <h2 id="thresholdsTitle">Thresholds</h2>
+            <p class="ah-section-note">Keep warn, handoff, and hard stop in ascending order</p>
+          </div>
+
+          <div class="ah-threshold-list">
+            <div class="ah-threshold-row">
+              <div class="ah-threshold-head">
+                <label for="warnRange" class="ah-threshold-label">
+                  <span class="ah-pin-dot ah-pin-warn" aria-hidden="true"></span>
+                  <span>Warn at</span>
+                </label>
+                <div class="ah-number-wrap">
+                  <input id="warnNumber" type="number" min="10" max="98" step="1" inputmode="numeric" aria-label="Warn threshold percent">
+                  <span>%</span>
+                </div>
+              </div>
+              <input id="warnRange" type="range" min="10" max="98" step="1" aria-label="Warn threshold slider">
+            </div>
+
+            <div class="ah-threshold-row">
+              <div class="ah-threshold-head">
+                <label for="handoffRange" class="ah-threshold-label">
+                  <span class="ah-pin-dot ah-pin-handoff" aria-hidden="true"></span>
+                  <span>Request handoff at</span>
+                </label>
+                <div class="ah-number-wrap">
+                  <input id="handoffNumber" type="number" min="10" max="98" step="1" inputmode="numeric" aria-label="Handoff threshold percent">
+                  <span>%</span>
+                </div>
+              </div>
+              <input id="handoffRange" type="range" min="10" max="98" step="1" aria-label="Handoff threshold slider">
+            </div>
+
+            <div class="ah-threshold-row">
+              <div class="ah-threshold-head">
+                <label for="hardStopRange" class="ah-threshold-label">
+                  <span class="ah-pin-dot ah-pin-hard" aria-hidden="true"></span>
+                  <span>Hard stop at</span>
+                </label>
+                <div class="ah-number-wrap">
+                  <input id="hardStopNumber" type="number" min="10" max="98" step="1" inputmode="numeric" aria-label="Hard stop threshold percent">
+                  <span>%</span>
+                </div>
+              </div>
+              <input id="hardStopRange" type="range" min="10" max="98" step="1" aria-label="Hard stop threshold slider">
+            </div>
+          </div>
+
+          <p id="thresholdHint" class="ah-hint" role="status"></p>
+        </section>
+
+        <section class="ah-card" aria-labelledby="behaviorTitle">
+          <div class="ah-section-head">
+            <h2 id="behaviorTitle">Behavior</h2>
+          </div>
+
+          <div class="ah-field-grid">
+            <label class="ah-field" for="compactStrategy">
+              <span>Compact strategy</span>
+              <select id="compactStrategy">
+                <option value="auto">Auto (by surface)</option>
+                <option value="auto-cli">CLI worker only</option>
+                <option value="assisted">Assisted</option>
+                <option value="off">Off</option>
+              </select>
+            </label>
+
+            <label class="ah-field" for="hardStopBehavior">
+              <span>Hard stop action</span>
+              <select id="hardStopBehavior">
+                <option value="warn">Warn only</option>
+                <option value="block">Block turn</option>
+              </select>
+            </label>
+
+            <label class="ah-field" for="cooldownSteps">
+              <span>Cooldown steps</span>
+              <input id="cooldownSteps" type="number" min="0" step="1" inputmode="numeric">
+            </label>
+
+            <label class="ah-field" for="handoffFile">
+              <span>Handoff file</span>
+              <input id="handoffFile" type="text" spellcheck="false" placeholder="auto">
+            </label>
+          </div>
+
+          <div class="ah-toggle-list">
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Auto-resume after compact</span>
+                <span class="ah-toggle-desc">Restore HANDOFF.md into the same session</span>
+              </span>
+              <input id="autoResumeAfterCompact" class="ah-switch" type="checkbox">
+            </label>
+
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Read usage-monitor limits</span>
+                <span class="ah-toggle-desc">Fall back to context windows from Usage Monitor</span>
+              </span>
+              <input id="readUsageMonitorLimits" class="ah-switch" type="checkbox">
+            </label>
+
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Show status banner</span>
+                <span class="ah-toggle-desc">Show threshold and restore notices in chat</span>
+              </span>
+              <input id="showStatusBanner" class="ah-switch" type="checkbox">
+            </label>
+          </div>
+        </section>
+
+        <section class="ah-card" aria-labelledby="autoContinueTitle">
+          <div class="ah-section-head">
+            <h2 id="autoContinueTitle">Auto-continue</h2>
+          </div>
+
+          <div class="ah-toggle-list ah-toggle-list-tight">
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Instant resume after /compact</span>
+                <span class="ah-toggle-desc">Continue automatically after compaction without typing</span>
+              </span>
+              <input id="instantResumeAfterCompact" class="ah-switch" type="checkbox">
+            </label>
+
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Rolling handoff</span>
+                <span class="ah-toggle-desc">Refresh HANDOFF.md with git state without mid-task pauses</span>
+              </span>
+              <input id="rollingHandoff" class="ah-switch" type="checkbox">
+            </label>
+
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">AFK successor session</span>
+                <span class="ah-toggle-desc">Spawn a fresh linked session at the handoff threshold on Desktop</span>
+              </span>
+              <input id="afkSuccessor" class="ah-switch" type="checkbox">
+            </label>
+
+            <label class="ah-toggle-row">
+              <span class="ah-toggle-copy">
+                <span class="ah-toggle-title">Continue until done</span>
+                <span class="ah-toggle-desc">Keep working when checklist items remain and no question is asked</span>
+              </span>
+              <input id="untilDone" class="ah-switch" type="checkbox">
+            </label>
+          </div>
+
+          <div class="ah-field-grid ah-auto-continue-grid">
+            <label class="ah-field" for="maxSuccessorChain">
+              <span>Max successor chain</span>
+              <input id="maxSuccessorChain" type="number" min="1" max="10" step="1" inputmode="numeric">
+            </label>
+
+            <label class="ah-field" for="maxAutoContinues">
+              <span>Max auto-continues</span>
+              <input id="maxAutoContinues" type="number" min="1" max="20" step="1" inputmode="numeric">
+            </label>
+
+            <label class="ah-field ah-field-wide" for="bloatAlertTokens">
+              <span>Bloat alert (tokens / turn)</span>
+              <input id="bloatAlertTokens" type="number" min="0" step="1000" inputmode="numeric">
+            </label>
+          </div>
+        </section>
+
+        <section class="ah-card" aria-labelledby="limitsTitle">
+          <div class="ah-section-head">
+            <h2 id="limitsTitle">Model context limits</h2>
+            <p class="ah-section-note">Global patterns override built-in defaults on every surface</p>
+          </div>
+
+          <label class="ah-field" for="defaultContextLimit">
+            <span>Default limit (tokens)</span>
+            <input id="defaultContextLimit" type="number" min="1" step="1" inputmode="numeric">
+          </label>
+
+          <div class="ah-list-head" aria-hidden="true">
+            <span>Pattern</span>
+            <span>Tokens</span>
+            <span></span>
+          </div>
+          <div id="modelLimitsList" class="ah-model-list"></div>
+
+          <div class="ah-add-row">
+            <input id="newModelPattern" type="text" spellcheck="false" placeholder="model-pattern-*" aria-label="New model pattern">
+            <input id="newModelLimit" type="number" min="1" step="1" inputmode="numeric" placeholder="512000" aria-label="New model context limit">
+            <button id="addModelBtn" class="ah-btn" type="button">Add</button>
+          </div>
+          <p id="modelLimitsHint" class="ah-hint" role="status"></p>
+        </section>
+
+        <details class="ah-card ah-details">
+          <summary>
+            <span>CLI auto-compact</span>
+            <span class="ah-summary-meta">Advanced</span>
+            <svg class="ah-icon ah-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </summary>
+
+          <div class="ah-details-body">
+            <div class="ah-toggle-list ah-toggle-list-tight">
+              <label class="ah-toggle-row">
+                <span class="ah-toggle-copy">
+                  <span class="ah-toggle-title">Enable CLI worker</span>
+                  <span class="ah-toggle-desc">Run in-place compact automatically on CLI sessions</span>
+                </span>
+                <input id="cliEnabled" class="ah-switch" type="checkbox">
+              </label>
+
+              <label class="ah-toggle-row">
+                <span class="ah-toggle-copy">
+                  <span class="ah-toggle-title">Allow interactive TUI</span>
+                  <span class="ah-toggle-desc">Permit detached compact while TUI holds the session</span>
+                </span>
+                <input id="cliAllowInteractiveTui" class="ah-switch" type="checkbox">
+              </label>
+            </div>
+
+            <div class="ah-field-grid ah-details-grid">
+              <label class="ah-field" for="cliDelayMs">
+                <span>Delay (ms)</span>
+                <input id="cliDelayMs" type="number" min="0" step="1" inputmode="numeric">
+              </label>
+
+              <label class="ah-field" for="cliCompactTimeoutSec">
+                <span>Compact timeout (s)</span>
+                <input id="cliCompactTimeoutSec" type="number" min="1" step="1" inputmode="numeric">
+              </label>
+
+              <label class="ah-field" for="cliResumeTimeoutSec">
+                <span>Resume timeout (s)</span>
+                <input id="cliResumeTimeoutSec" type="number" min="1" step="1" inputmode="numeric">
+              </label>
+
+              <label class="ah-field" for="cliMaxConsecutiveAutoCompacts">
+                <span>Max chained compacts</span>
+                <input id="cliMaxConsecutiveAutoCompacts" type="number" min="1" step="1" inputmode="numeric">
+              </label>
+
+              <label class="ah-field" for="cliResumeMode">
+                <span>Resume mode</span>
+                <select id="cliResumeMode">
+                  <option value="default">Default</option>
+                  <option value="accept-edits">Accept edits</option>
+                  <option value="auto">Auto</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="ah-field ah-field-stack" for="cliResumePrompt">
+              <span>Resume prompt</span>
+              <textarea id="cliResumePrompt" rows="3" spellcheck="false"></textarea>
+            </label>
+          </div>
+        </details>
+      </form>
+    </main>
+
+    <footer class="ah-footer">
+      <div class="ah-footer-meta">
+        <span id="dirtyIndicator" class="ah-dirty" hidden>
+          <span class="ah-dirty-dot" aria-hidden="true"></span>
+          <span>Unsaved changes</span>
+        </span>
+        <span id="configPath" class="ah-config-path" title="Shared global config path"></span>
+        <span id="statusToast" class="ah-toast" role="status" aria-live="polite"></span>
+      </div>
+      <div class="ah-footer-actions">
+        <button id="resetBtn" class="ah-btn" type="button">Reset defaults</button>
+        <button id="saveBtn" class="ah-btn ah-btn-primary" type="button">Save settings</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

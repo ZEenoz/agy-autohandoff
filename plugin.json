@@ -1,0 +1,12 @@
+{
+  "name": "auto-handoff",
+  "displayName": "Auto Handoff & Compact",
+  "version": "0.2.0",
+  "logo": "assets/logo.svg",
+  "description": "Automatically monitors context usage and, at customizable thresholds, saves a same-session HANDOFF.md, compacts the conversation, and auto-rehydrates the handoff so work continues without losing continuity.",
+  "suggestedPrompts": [
+    "Check my current context usage and auto-handoff status.",
+    "Set my auto-handoff threshold to 75%.",
+    "Trigger a manual handoff now and compact this session."
+  ]
+}
