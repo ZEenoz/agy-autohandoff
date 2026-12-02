@@ -79,7 +79,14 @@ describe("DEFAULT_CONFIG", () => {
     assert.equal(DEFAULT_CONFIG.cliAutoCompact.allowInteractiveTui, false);
     assert.match(DEFAULT_CONFIG.cliAutoCompact.resumePrompt, /HANDOFF\.md/);
     assert.equal(DEFAULT_CONFIG.modelContextLimits["gpt-oss-120b-*"], 128000);
-    assert.equal(DEFAULT_CONFIG.modelContextLimits["claude-opus-5-5-*"], 200000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-4-neon-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-4-carbon-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-4-argon-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-4-hydrogen-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-3.8-flash-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["gemini-pro-orchestrator*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["claude-opus-5-5-*"], 512000);
+    assert.equal(DEFAULT_CONFIG.modelContextLimits["claude-sonnet-5-5-*"], 512000);
   });
 
   test("is deeply frozen", () => {
@@ -1396,7 +1403,7 @@ describe("resolveModelContextLimit", () => {
       resolveModelContextLimit("gemini-4-neon-latest", undefined, {
         usageMonitorLimits: {},
       }),
-      { limit: 256000, source: "builtin" },
+      { limit: 512000, source: "builtin" },
     );
     assert.deepEqual(
       resolveModelContextLimit("totally-unmatched-model", undefined, {

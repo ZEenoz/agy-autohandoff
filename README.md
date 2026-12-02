@@ -305,14 +305,14 @@ Built-in defaults (case-insensitive; exact match wins first, then most literal c
 
 | Pattern | Default Tokens |
 | --- | --- |
-| `gemini-4-neon-*` | `256000` |
-| `gemini-4-carbon-*` | `256000` |
-| `gemini-4-argon-*` | `256000` |
-| `gemini-4-hydrogen-*` | `256000` |
-| `gemini-3.8-flash-*` | `256000` |
-| `gemini-pro-orchestrator*` | `256000` |
-| `claude-opus-5-5-*` | `200000` |
-| `claude-sonnet-5-5-*` | `200000` |
+| `gemini-4-neon-*` | `512000` |
+| `gemini-4-carbon-*` | `512000` |
+| `gemini-4-argon-*` | `512000` |
+| `gemini-4-hydrogen-*` | `512000` |
+| `gemini-3.8-flash-*` | `512000` |
+| `gemini-pro-orchestrator*` | `512000` |
+| `claude-opus-5-5-*` | `512000` |
+| `claude-sonnet-5-5-*` | `512000` |
 | `gpt-oss-120b-*` | `128000` |
 
 ### `cliAutoCompact` Keys

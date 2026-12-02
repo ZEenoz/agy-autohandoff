@@ -26,7 +26,7 @@ const HOOK_RUNNER = path.join(PLUGIN_ROOT, "scripts", "hook-runner.mjs");
 const WORKER = path.join(PLUGIN_ROOT, "scripts", "cli-compact-worker.mjs");
 
 const MODEL = "gemini-4-hydrogen-high";
-const LIMIT = 256000;
+const LIMIT = 512000;
 const CONVERSATION_ID = "conv-task4";
 
 const tempDirs = [];
@@ -437,8 +437,8 @@ test("Scenario 2: desktop warn -> handoff -> yield -> manual compact -> rehydrat
   assert.match(injectedSystemText(rehydrated), /Finish the hook runner tests/);
   assert.match(injectedSystemText(rehydrated), /resume IMMEDIATELY/i);
   assert.match(injectedUserMarkdown(rehydrated), /Compacted/);
-  assert.match(injectedUserMarkdown(rehydrated), /209,920/);
-  assert.match(injectedUserMarkdown(rehydrated), /46,080/);
+  assert.match(injectedUserMarkdown(rehydrated), /419,840/);
+  assert.match(injectedUserMarkdown(rehydrated), /92,160/);
 
   // Second compaction in Cycle 1 with an unchanged HANDOFF.md must not re-inject.
   appendTranscript(env.transcriptPath, [
@@ -1033,7 +1033,7 @@ test("regression: modelName auto resolves the transcript model and is never pass
     userInput(0),
     planner(
       1,
-      Math.round((72 / 100) * 200000),
+      Math.round((72 / 100) * 512000),
       "working with Claude",
       "claude-opus-5-5-high",
     ),
@@ -1056,7 +1056,7 @@ test("regression: modelName auto resolves the transcript model and is never pass
 
   const state = readState(env);
   assert.equal(state.lastMetrics.model, "claude-opus-5-5-high");
-  assert.equal(state.lastMetrics.limitTokens, 200000);
+  assert.equal(state.lastMetrics.limitTokens, 512000);
   assert.equal(state.lastMetrics.percent, 72);
   assert.equal(state.phase, "WARNED");
   assert.match(injectedSystemText(warned), /72%/);
@@ -1260,7 +1260,7 @@ test("v2 Stop: instant resume after /compact continues once, then executionNum 1
   assert.equal(resumed.decision, "continue");
   assert.match(resumed.reason, /<AUTO-HANDOFF-REHYDRATE>/);
   assert.match(resumed.reason, /Finish the hook runner tests/);
-  assert.match(resumed.reason, /209,920 → 46,080/);
+  assert.match(resumed.reason, /419,840 → 92,160/);
 
   const resumedState = readState(env);
   assert.equal(resumedState.cycle, 1);

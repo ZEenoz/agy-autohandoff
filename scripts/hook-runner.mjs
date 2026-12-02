@@ -629,10 +629,20 @@ function handlePreInvocation(context) {
   const currentStep = toFiniteNumber(metrics.latestStep, -1);
   const lastTriggerStep = toFiniteNumber(state.lastTriggerStep, -1);
 
-  // Priority 2 — single-turn bloat alert, at most once per transcript step.
+  const hardStopActive = ACTIVE_PHASES.has(state.phase) && percent >= hardStopPercent;
+  const normalizedInput = trimText(lastUserInput);
+  const hardStopBypassed =
+    normalizedInput.startsWith("/") ||
+    normalizedInput.toLowerCase().includes("[override]");
+  const willHardStopBlock =
+    hardStopActive && config.hardStopBehavior === "block" && !hardStopBypassed;
+
+  // Priority 2 — single-turn bloat alert, at most once per transcript step
+  // (skipped when hard-stop block terminates the turn immediately).
   const bloatAlertTokens = toFiniteNumber(config.bloatAlertTokens, 0);
   const lastTurnDelta = toFiniteNumber(metrics.lastTurnDelta, 0);
   if (
+    !willHardStopBlock &&
     bloatAlertTokens > 0 &&
     lastTurnDelta >= bloatAlertTokens &&
     state.lastBloatWarnStep !== currentStep
@@ -660,13 +670,8 @@ function handlePreInvocation(context) {
   }
 
   // Hard stop still wins over the handoff request once a handoff is active.
-  if (ACTIVE_PHASES.has(state.phase) && percent >= hardStopPercent) {
-    const normalizedInput = trimText(lastUserInput);
-    const bypassed =
-      normalizedInput.startsWith("/") ||
-      normalizedInput.toLowerCase().includes("[override]");
-    const behavior =
-      config.hardStopBehavior === "block" && !bypassed ? "block" : "warn";
+  if (hardStopActive) {
+    const behavior = willHardStopBlock ? "block" : "warn";
 
     const hardStop = buildHardStopStep({
       percent,

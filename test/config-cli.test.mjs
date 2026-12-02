@@ -91,7 +91,7 @@ function makeTranscript(env, percent, options = {}) {
     "logs",
   );
   const transcriptPath = path.join(logsDir, fileName);
-  const usedTokens = Math.round((percent / 100) * 256000);
+  const usedTokens = Math.round((percent / 100) * 512000);
   const entries = [
     {
       step_index: 0,
@@ -194,7 +194,7 @@ test("status prints thresholds, model limit source, phase, tokens, and HANDOFF p
   assert.match(result.output, /Conversation:\s*conv-status/);
   assert.match(result.output, /warn 70% \| handoff 80% \| hardStop 90%/);
   assert.match(result.output, /Strategy:\s*auto -> assisted/);
-  assert.match(result.output, /256,000/);
+  assert.match(result.output, /512,000/);
   assert.match(result.output, /source:\s*builtin/);
   assert.match(result.output, /Phase:\s*IDLE/);
   assert.match(result.output, /85%/);
@@ -222,7 +222,7 @@ test("status --json exposes merged config, sources, metrics, and resolved state"
   assert.equal(parsed.ok, true);
   assert.equal(parsed.conversationId, "conv-status");
   assert.equal(parsed.usedTokens, usedTokens);
-  assert.equal(parsed.limitTokens, 256000);
+  assert.equal(parsed.limitTokens, 512000);
   assert.equal(parsed.limitSource, "builtin");
   assert.ok(Math.abs(parsed.percent - 85) < 0.001);
   assert.equal(parsed.phase, "IDLE");
@@ -254,8 +254,8 @@ test("status reads state and applies workspace config + ANTIGRAVITY_CONVERSATION
     handoffPath,
     lastMetrics: {
       model: "claude-opus-5-5-1",
-      usedTokens: 102400,
-      limitTokens: 200000,
+      usedTokens: 262144,
+      limitTokens: 512000,
       percent: 51.2,
       stepIndex: 7,
     },
@@ -267,9 +267,9 @@ test("status reads state and applies workspace config + ANTIGRAVITY_CONVERSATION
   assert.equal(parsed.conversationId, "conv-env");
   assert.equal(parsed.phase, "WARNED");
   assert.equal(parsed.cycle, 2);
-  assert.equal(parsed.limitTokens, 200000);
+  assert.equal(parsed.limitTokens, 512000);
   assert.equal(parsed.limitSource, "builtin");
-  assert.equal(parsed.usedTokens, 102400);
+  assert.equal(parsed.usedTokens, 262144);
   assert.ok(Math.abs(parsed.percent - 51.2) < 0.001);
   assert.equal(parsed.thresholds.warnPercent, 60);
   assert.equal(parsed.thresholds.handoffPercent, 75);
@@ -381,12 +381,12 @@ test("get resolves model patterns containing dots literally", () => {
 
   const result = run(env, ["get", "modelContextLimits.gemini-3.8-flash-*"]);
   assert.equal(result.exitCode, 0);
-  assert.equal(result.output.trim(), "256000");
+  assert.equal(result.output.trim(), "512000");
 
   const parsed = parseJson(
     run(env, ["get", "modelContextLimits.gemini-3.8-flash-*", "--json"]),
   );
-  assert.equal(parsed.value, 256000);
+  assert.equal(parsed.value, 512000);
 });
 
 test("get key honors workspace overrides and --cwd", () => {
@@ -1038,9 +1038,9 @@ test("status and arm discover live Desktop/CLI hook state when PLUGIN_DATA is un
 test("status v2: computes burnRatePerTurn and estTurnsToHandoff from live transcript metrics", () => {
   const env = makeEnv();
   const { transcriptPath, usedTokens } = writeBurnTranscript(env, [
-    100000,
-    120000,
-    150000,
+    300000,
+    320000,
+    350000,
   ]);
 
   const parsed = parseJson(
@@ -1056,7 +1056,7 @@ test("status v2: computes burnRatePerTurn and estTurnsToHandoff from live transc
 
   assert.equal(parsed.usedTokens, usedTokens);
   assert.equal(parsed.burnRatePerTurn, 25000);
-  // handoff at 80% of 256k = 204,800 tokens.
+  // handoff at 80% of 512k = 409,600 tokens.
   assert.equal(parsed.estTurnsToHandoff, 3);
 
   const human = run(env, [
@@ -1072,7 +1072,7 @@ test("status v2: computes burnRatePerTurn and estTurnsToHandoff from live transc
 
 test("status v2: clamps estTurnsToHandoff at zero after crossing the handoff threshold", () => {
   const env = makeEnv();
-  const { transcriptPath } = writeBurnTranscript(env, [200000, 210000]);
+  const { transcriptPath } = writeBurnTranscript(env, [400000, 410000]);
 
   const parsed = parseJson(
     run(env, [
@@ -1085,7 +1085,7 @@ test("status v2: clamps estTurnsToHandoff at zero after crossing the handoff thr
 
   assert.equal(parsed.burnRatePerTurn, 10000);
   assert.equal(parsed.estTurnsToHandoff, 0);
-  assert.equal(parsed.usedTokens, 210000);
+  assert.equal(parsed.usedTokens, 410000);
 });
 
 test("status v2: reports zero burn and a null estimate without a live transcript", () => {
